@@ -1,0 +1,6 @@
+# Track code only: raw images, PIV exports, masks and movies stay local (~2.3 GB).
+*
+!*/
+!*.m
+!.gitignore
+!README.md
