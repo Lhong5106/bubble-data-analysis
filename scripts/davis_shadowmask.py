@@ -1,11 +1,17 @@
+# %% import / file paths / valid paths check
 from pathlib import Path
+from PIL import Image
 import numpy as np
 import pandas as pd
+from scipy.ndimage import binary_dilation
 
 #import section
 dat_folder = Path(r"C:\repos\bubble\data\TR_PIV_MPd(4x32x32_75%ov_ImgCorr)")
 csv_file = Path(r"C:\repos\bubble\data\PIV_Bubble_Masked_20261204_141744_601\PIV_Mask_Overlay_Index.csv")
 mask_folder = csv_file.parent
+int_window = 32
+stamp = 2 * (int_window//2) + 1
+padpx = (int_window//2)
 
 T = pd.read_csv(csv_file)
 T = T[T["ExportStatus"] == "exported"]
@@ -54,3 +60,16 @@ def readfield(path):
     Vx = data[:, 2].reshape(ny, nx)
     Vy = data[:, 3].reshape(ny, nx)
     return X,Y,Vx,Vy
+
+# %% Building Bubble mask + padding it
+def load_field_mask(i):
+    path_a = mask_folder / T["AppliedMaskFile"][i]
+    path_b = mask_folder / T["AppliedMaskFile"][i+1]
+    img_a = Image.open(path_a)
+    img_b = Image.open(path_b)
+    mask_a = np.array(img_a) > 0
+    mask_b = np.array(img_b) > 0
+    mask = mask_a|mask_b
+    padded_mask = binary_dilation(mask, structure=np.ones((stamp, stamp),bool))
+    return padded_mask
+
