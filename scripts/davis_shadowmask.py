@@ -4,15 +4,15 @@ import pandas as pd
 
 #import section
 dat_folder = Path(r"C:\repos\bubble\data\TR_PIV_MPd(4x32x32_75%ov_ImgCorr)")
-mask_folder = Path(r"C:\repos\bubble\data\Shadowgraph_8bit_20261203_170133\Bubble_Tracking_20261203_170438\Bubble_Masks")
 csv_file = Path(r"C:\repos\bubble\data\PIV_Bubble_Masked_20261204_141744_601\PIV_Mask_Overlay_Index.csv")
+mask_folder = csv_file.parent
 
 T = pd.read_csv(csv_file)
 T = T[T["ExportStatus"] == "exported"]
 T = T.reset_index(drop=True)
 
 assert len(T) > 0, "file is empty"
-assert (mask_folder / T["MaskFile"][0]).exists(), "mask folder path is wrong"
+assert (mask_folder / T["AppliedMaskFile"][0]).exists(), "mask folder path is wrong"
 print("Section 1 OK:", len(T), "masks")
 
 # %% list dat files and sort 
@@ -42,9 +42,15 @@ for i, dat_file in enumerate(dat_sorted):
     assert np.isclose(solution_time, expected_csv_time), f"Time in DAT files and CSV files mismatch at .dat file {dat_file.name}, dat says {solution_time}, csv says {expected_csv_time}" 
 print("All .dat files paired with shadowmasks")
 
-        
-
-
-
-
-# %%
+# %% read a velocity field
+def readfield(path):
+    data = np.loadtxt(path, skiprows = 4)
+    #builds velocity field in an array
+    nx = len(np.unique(data[:, 0])) # of columns
+    ny = len(np.unique(data[:, 1])) # rows 
+    assert nx * ny == len(data), f"Missing Row or Column, x {nx}, y {ny}" 
+    X = data[:, 0].reshape(ny, nx)
+    Y = data[:, 1].reshape(ny, nx)
+    Vx = data[:, 2].reshape(ny, nx)
+    Vy = data[:, 3].reshape(ny, nx)
+    return X,Y,Vx,Vy
