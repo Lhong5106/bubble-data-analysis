@@ -1,4 +1,5 @@
-# Track code only: raw images, PIV exports, masks and movies stay local (~2.3 GB).
+# Track code plus the inputs davis_shadowmask.py reads.
+# Raw shadowgraphs, tracking output, masked PIV images and movies stay local.
 *
 !*/
 !*.m
@@ -6,3 +7,8 @@
 !requirements.txt
 !.gitignore
 !README.md
+
+# Script inputs (DaVis TR-PIV fields, bubble masks, frame-to-mask index)
+!data/TR_PIV_MPd(4x32x32_75%ov_ImgCorr)/*.dat
+!data/PIV_Bubble_Masked_20261204_141744_601/Applied_Masks/*.tif
+!data/PIV_Bubble_Masked_20261204_141744_601/PIV_Mask_Overlay_Index.csv
