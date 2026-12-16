@@ -147,7 +147,7 @@ real = correlation > 0
 #all red points are masked vectors
 plt.imshow(load_field_mask(k), extent=[X.min(), X.max(), Y.min(), Y.max()], cmap = 'gray', origin = 'upper')
 plt.scatter(X[vec_mask], Y[vec_mask], s=3, c='red')
-plt.show()
+#plt.show()
 
 #vector field
 plt.figure()
@@ -155,7 +155,7 @@ plt.imshow(load_field_mask(k), cmap = 'gray')
 plt.scatter(col[real], row[real], c=speed[real], cmap='viridis', s=4, alpha=0.6, vmax=0.4) 
 plt.colorbar(label = 'speed')
 plt.title(f'frame {k}')
-plt.show()
+#plt.show()
 
 #plot blanked vectors TEST
 speed_b, Vx_b, Vy_b, blank, X, Y = blank_field(dat_sorted[k], k)
@@ -164,7 +164,7 @@ plt.imshow(load_field_mask(k), cmap = 'gray')
 plt.scatter(col, row, c=speed_b, cmap='viridis', s=4, alpha=0.6, vmax=np.nanmax(speed_b)) 
 plt.colorbar(label = 'speed')
 plt.title(f'frame {k}')
-plt.show()
+#plt.show()
 
 
 #%% movie building build stacks
@@ -198,4 +198,43 @@ out_path = Path(dat_folder.parent/"piv_blanked_stacks.npz")
 np.savez_compressed( out_path, Vx= Vx_stack.astype(np.float32), Vy = Vy_stack.astype(np.float32), X = X, Y = Y, t = rst_time, pct = pct, step_px = scalepx, offset_px = grid_offset_px)
 print("saved", out_path, round(out_path.stat().st_size / 1e6, 1), "MB")
 
-# %% 
+# %% check if everything is saved properly
+saved = np.load(out_path)
+print("keys", saved.files)
+Vx_re = saved["Vx"]
+Vy_re = saved["Vy"]
+speed_re = np.hypot(Vx_re, Vy_re)
+
+assert Vx_re.shape == Vx_stack.shape, "reloaded shape does not match"
+assert len(saved["t"]) == len(dat_sorted), "time count does not match frame count"
+assert np.allclose(speed_re, speed_stack, equal_nan=True), "rebuilt speed does not match memory"
+assert np.isnan(Vx_re).sum() == np.isnan(Vx_stack).sum(), "NaN count changed after save"
+assert np.array_equal(saved["t"], rst_time), "times changed after save"
+print("reload OK")
+
+#%% make the blanked.dat
+blank_dat_folder = dat_folder.parent / "TR_PIV_blanked"
+blank_dat_folder.mkdir(exist_ok = True)
+print("writing to", blank_dat_folder)
+for n, src in enumerate(dat_sorted):
+    with open(src, newline="") as f:
+        header = [f.readline() for _ in range(4)]
+    data = np.loadtxt(src, skiprows = 4)
+
+    blank_rows = np.isnan(Vx_stack[n]).ravel()
+    assert len(blank_rows) == len(data), "blank flags do not match count"
+
+    data[blank_rows, 2:6] = 0
+    out = blank_dat_folder/src.name
+
+    with open(out, "w", newline = "") as f:
+        f.writelines(header)
+        np.savetxt(f, data, fmt="%g", delimiter=" ", newline = "\r\n")
+written = list(blank_dat_folder.glob("B*.dat"))                # every file now in the folder
+size_mb = sum(p.stat().st_size for p in written) / 1e6         # total size (MB)
+print("wrote", len(written), "files to", blank_dat_folder, round(size_mb, 1), "MB")
+#readback check on the last frame
+X_r, Y_r, Vx_r, Vy_r, corr_r, isvalid_r = read_field(blank_dat_folder / dat_sorted[-1].name)
+assert (~isvalid_r).sum() == np.isnan(Vx_stack[-1]).sum(), "last blanked .dat does not match the NaN stack"
+print("readback OK, last frame invalid vectors:", (~isvalid_r).sum())
+assert len(list(blank_dat_folder.glob("B*.dat"))) == len(dat_sorted), "lost files somewhere"
