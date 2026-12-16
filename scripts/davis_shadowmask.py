@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 import numpy as np
 import pandas as pd
-from scipy.ndimage import binary_dilation
+from scipy.ndimage import maximum_filter
 import matplotlib.pyplot as plt
 #import section
 dat_folder = Path(r"C:\repos\bubble\data\TR_PIV_MPd(4x32x32_75%ov_ImgCorr)")
@@ -48,12 +48,19 @@ def read_solution_time(path):
 print("\n First File Solution Time", read_solution_time(dat_sorted[0]))
 print("Last File Solution Time", read_solution_time(dat_sorted[-1]))
 
+
+rst_time = np.full(len(dat_sorted), np.nan)
 # parse files in dat_sorted and make sure we have all of them
 for i, dat_file in enumerate(dat_sorted):
     solution_time = read_solution_time(dat_file)
+    rst_time[i] = solution_time
     expected_csv_time = T["PIVTime_s"][i + 1] - T["PIVTime_s"][0] 
     assert np.isclose(solution_time, expected_csv_time), f"Time in DAT files and CSV files mismatch at .dat file {dat_file.name}, dat says {solution_time}, csv says {expected_csv_time}" 
 print("All .dat files paired with shadowmasks")
+assert len(rst_time) == len(dat_sorted)
+assert sum(np.isnan(rst_time)) == 0
+assert np.all(np.diff(rst_time) > 0)
+print(np.mean(np.diff(rst_time)))
 
 # %% read a velocity field
 def read_field(path):
@@ -80,7 +87,8 @@ def load_field_mask(i):
     mask_a = np.array(img_a) > 0
     mask_b = np.array(img_b) > 0
     mask = mask_a|mask_b
-    padded_mask = binary_dilation(mask, structure=np.ones((stamp, stamp),bool))
+    #square max filter = dilation with a stamp x stamp block, ~60x faster
+    padded_mask = maximum_filter(mask, size=stamp)
     return padded_mask
 
 
@@ -184,4 +192,10 @@ assert np.isnan(speed_stack).all(axis=(1,2)).sum() == 0, "Mask is not applied pr
 speed_k, Vx_k, Vy_k, blankk, Xk, Yk = blank_field(dat_sorted[k], k)
 assert np.array_equal(speed_stack[k], speed_k, equal_nan = True), "does not match test frame"
 
-# %%
+# %% save all the processed files7
+out_path = Path(dat_folder.parent/"piv_blanked_stacks.npz")
+
+np.savez_compressed( out_path, Vx= Vx_stack.astype(np.float32), Vy = Vy_stack.astype(np.float32), X = X, Y = Y, t = rst_time, pct = pct, step_px = scalepx, offset_px = grid_offset_px)
+print("saved", out_path, round(out_path.stat().st_size / 1e6, 1), "MB")
+
+# %% 
