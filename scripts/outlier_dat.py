@@ -2,7 +2,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-npz_path = Path(r"C:\repos\bubble\data\piv_blanked_stacks.npz")
+data_folder = Path(__file__).resolve().parent.parent / "data"
+npz_path = data_folder / "piv_blanked_stacks.npz"
 assert npz_path.exists(), "no npz, run davis_shadowmask.py first"
 
 saved = np.load(npz_path)

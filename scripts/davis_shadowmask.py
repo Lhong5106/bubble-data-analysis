@@ -6,8 +6,9 @@ import pandas as pd
 from scipy.ndimage import maximum_filter
 import matplotlib.pyplot as plt
 #import section
-dat_folder = Path(r"C:\repos\bubble\data\TR_PIV_MPd(4x32x32_75%ov_ImgCorr)")
-csv_file = Path(r"C:\repos\bubble\data\PIV_Bubble_Masked_20261204_141744_601\PIV_Mask_Overlay_Index.csv")
+data_folder = Path(__file__).resolve().parent.parent / "data"
+dat_folder = data_folder / "TR_PIV_MPd(4x32x32_75%ov_ImgCorr)"
+csv_file = data_folder / "PIV_Bubble_Masked_20261204_141744_601" / "PIV_Mask_Overlay_Index.csv"
 mask_folder = csv_file.parent
 
 #interrogation window settings

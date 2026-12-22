@@ -1,15 +1,42 @@
 # bubble-data-analysis
 
-MATLAB scripts for time-resolved PIV of a rising bubble, using shadowgraph
-masks to blank the bubble so the wake can be analysed.
+Python and MATLAB scripts for time-resolved PIV of a rising bubble. Shadowgraph
+masks are used to blank the vectors on the bubble, leaving the surrounding flow
+and wake.
 
-Tracked data (what `scripts/davis_shadowmask.py` reads):
-- `data/TR_PIV_MPd(4x32x32_75%ov_ImgCorr)/`: 318 DaVis TR-PIV `.dat` fields
-- `data/PIV_Bubble_Masked_20261204_141744_601/Applied_Masks/`: 319 bubble masks
-- `data/PIV_Bubble_Masked_20261204_141744_601/PIV_Mask_Overlay_Index.csv`: frame-to-mask index
+The experimental data is not included in this repository.
 
-Raw shadowgraph TIFFs, bubble-tracking output, masked PIV images and movies
-stay local (~1.7 GB); see `.gitignore`.
+## Scripts
 
-- `make_davis_movies.m`: velocity and correlation movies from DaVis `.dat` exports
-- `wake_mask.m`: (in progress) masks the bubble out of each velocity field
+Run the Python scripts in this order:
+
+1. `scripts/davis_shadowmask.py`: pairs each DaVis `.dat` field with its bubble
+   masks, blanks masked and invalid vectors, and saves the result as an `.npz`
+   stack and as blanked `.dat` files.
+2. `scripts/movetime.py`: makes a speed and vector movie from the `.npz` stack.
+3. `scripts/outlier_dat.py`: flags outliers by comparing each vector with the
+   median of its 5x5 neighborhood, and writes filtered `.dat` files.
+
+`make_davis_movies.m` is standalone. It makes velocity and correlation movies
+from DaVis `.dat` exports chosen in a file picker.
+
+## Setup
+
+```
+pip install -r requirements.txt
+```
+
+`movetime.py` also needs ffmpeg on the PATH.
+
+## Expected data layout
+
+```
+data/
+  TR_PIV_MPd(4x32x32_75%ov_ImgCorr)/          DaVis fields, B*.dat
+  PIV_Bubble_Masked_20261204_141744_601/
+    PIV_Mask_Overlay_Index.csv                frame-to-mask index
+    Applied_Masks/                            bubble masks, .tif
+```
+
+Each `.dat` file has four header lines, then six columns: x (mm), y (mm),
+Vx (m/s), Vy (m/s), correlation, isValid.
