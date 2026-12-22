@@ -6,4 +6,5 @@
 !requirements.txt
 !.gitignore
 !README.md
+!docs/*.gif
 /data/

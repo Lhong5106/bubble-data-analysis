@@ -4,6 +4,10 @@ Python and MATLAB scripts for time-resolved PIV of a rising bubble. Shadowgraph
 masks are used to blank the vectors on the bubble, leaving the surrounding flow
 and wake.
 
+![Speed field around a rising bubble, with the bubble blanked in gray](docs/bubble_speed.gif)
+
+Speed field and velocity vectors around the bubble (gray), slowed down about 125x.
+
 The experimental data is not included in this repository.
 
 ## Scripts
