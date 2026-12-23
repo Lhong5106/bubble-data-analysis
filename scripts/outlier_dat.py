@@ -44,6 +44,28 @@ def find_outliers(n):
     bad = np.hypot(Vx_ratio, Vy_ratio) > 2
     return bad
 
+def find_time_outliers(n):
+    neighbors = []
+    #set which neighbors to look at
+    for offset in [-2,-1,1,2]:
+        k = n + offset
+        if k >= 0 and k< len(Vx):
+            neighbors.append(k)
+    # what the arrow should look like based on neighbors
+    Vx_med = np.nanmedian(Vx[neighbors], axis = 0)
+    Vy_med = np.nanmedian(Vy[neighbors], axis = 0)
+    #how far this field is from that median
+    diff = np.hypot(Vx[n] - Vx_med, Vy[n] - Vy_med)     # m/s
+    #how many neighbor fields have a real vector here
+    count = np.isfinite(Vx[neighbors]).sum(axis = 0)
+    #is ts ass
+    bad = (diff > 0.05) & (count >= 2)
+    return bad, Vx_med, Vy_med
+
+
+
+
+    
 in_folder = npz_path.parent / "TR_PIV_blanked"
 out_folder = npz_path.parent / "TR_PIV_outlier"
 
@@ -58,14 +80,18 @@ for n, src in enumerate(dat_files):
         header = [f.readline() for _ in range(4)]
     data = np.loadtxt(src, skiprows = 4)
 
-    blank_rows = find_outliers(n).ravel()
+    time_bad, Vx_med, Vy_med = find_time_outliers(n)
+    blank_rows = (find_outliers(n) & time_bad).ravel()
     assert len(blank_rows) == len(data), "blank flags do not match count"
     total += blank_rows.sum()
 
-    data[blank_rows, 2:6] = 0      # velocity, correlation, isValid
+     #swap bad vectors for the median of the fields around them
+    data[blank_rows, 2] = Vx_med.ravel()[blank_rows]     # Vx (m/s)
+    data[blank_rows, 3] = Vy_med.ravel()[blank_rows]     # Vy (m/s)
+    data[blank_rows, 4] = 0      # correlation 0 but isValid 1 = filled in
     out = out_folder/src.name
 
     with open(out, "w", newline = "") as f:
         f.writelines(header)
         np.savetxt(f, data, fmt="%g", delimiter=" ", newline = "\r\n")
-print("outliers blanked", total)
+print("outliers replaced", total)
